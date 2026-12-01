@@ -100,4 +100,186 @@ el('exportBtn').onclick=()=>{
   }catch{message('請透過網站網址開啟網頁，再產生照片。')}
 };
 loadSprites();
-</script></html>
+</script>
+
+<script>
+const defaultSize = 60;
+const sizeSlider = el('size');
+sizeSlider.max = 100;
+sizeSlider.value = defaultSize;
+
+const cameraButton = document.createElement('button');
+cameraButton.textContent = '開啟鏡頭';
+
+const stopButton = document.createElement('button');
+stopButton.textContent = '關閉鏡頭';
+stopButton.hidden = true;
+
+const photoLabel = el('photo').closest('label');
+photoLabel.before(cameraButton, stopButton);
+
+const video = document.createElement('video');
+video.muted = true;
+video.autoplay = true;
+video.playsInline = true;
+
+let cameraStream = null;
+let cameraRequest = 0;
+let animationFrame = 0;
+let lastDraw = 0;
+let previousPhoto = null;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+function stopCamera() {
+  cameraRequest++;
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(track => track.stop());
+  }
+  cameraStream = null;
+  video.pause();
+  video.srcObject = null;
+  if (photo === video) photo = previousPhoto;
+  previousPhoto = null;
+  cameraButton.disabled = false;
+  stopButton.hidden = true;
+  el('exportBtn').textContent = '產生附身照';
+}
+
+function animate(time) {
+  animationFrame = 0;
+  if (!photo || !el('output').hidden || document.hidden) return;
+
+  if (time - lastDraw >= 40) {
+    if (photo === video && video.videoWidth) {
+      video.width = video.videoWidth;
+      video.height = video.videoHeight;
+    }
+    draw();
+    lastDraw = time;
+  }
+  if (cameraStream || !reducedMotion.matches) {
+    animationFrame = requestAnimationFrame(animate);
+  }
+}
+
+function startAnimation() {
+  if (!animationFrame && photo && !document.hidden) {
+    animationFrame = requestAnimationFrame(animate);
+  }
+}
+
+// 使用原本的合成方式，只在畫角色時繞著腳底旋轉。
+const originalDrawImage = ctx.drawImage.bind(ctx);
+ctx.drawImage = function(source, ...args) {
+  if (!reducedMotion.matches && sprites.includes(source) && args.length === 4) {
+    const foot = args[1] + args[3];
+    const angle = Math.sin(performance.now() / 650) * 0.035;
+    ctx.save();
+    ctx.translate(0, foot);
+    ctx.rotate(angle);
+    ctx.translate(0, -foot);
+    originalDrawImage(source, ...args);
+    ctx.restore();
+    return;
+  }
+  originalDrawImage(source, ...args);
+};
+
+cameraButton.onclick = async () => {
+  const request = ++cameraRequest;
+  revision++;
+  cameraButton.disabled = true;
+  stopButton.hidden = false;
+  message('請允許使用相機。');
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: { ideal: 'environment' },
+        width: { ideal: 1920 },
+        height: { ideal: 1080 }
+      }
+    });
+    if (request !== cameraRequest) {
+      stream.getTracks().forEach(track => track.stop());
+      return;
+    }
+    cameraStream = stream;
+    video.srcObject = stream;
+    await video.play();
+    if (request !== cameraRequest) return;
+
+    previousPhoto = photo;
+    video.width = video.videoWidth;
+    video.height = video.videoHeight;
+    photo = video;
+    x = W * 0.68;
+    y = H * 0.65;
+    mirrored = false;
+    sizeSlider.value = defaultSize;
+    stage.hidden = false;
+    el('exportBtn').textContent = '拍下合照';
+    refresh();
+    startAnimation();
+  } catch (error) {
+    if (request !== cameraRequest) return;
+    stopCamera();
+    message(error.name === 'NotAllowedError'
+      ? '相機權限未開啟。可以在瀏覽器允許相機，或從相簿選照片。'
+      : '目前無法開啟相機，可以從相簿選照片。');
+  }
+};
+
+stopButton.onclick = () => {
+  stopCamera();
+  stage.hidden = !photo;
+  refresh();
+  startAnimation();
+};
+
+const originalPhotoChange = el('photo').onchange;
+el('photo').onchange = async event => {
+  if (!event.target.files.length) return;
+  stopCamera();
+  const currentRevision = revision + 1;
+  await originalPhotoChange(event);
+  if (revision !== currentRevision) return;
+  sizeSlider.value = defaultSize;
+  stage.hidden = !photo;
+  draw();
+  startAnimation();
+};
+
+const originalExport = el('exportBtn').onclick;
+el('exportBtn').onclick = () => {
+  if (photo === video && video.videoWidth) {
+    // 留住這一格。拍完仍可以移動角色、改尺寸，再存一次。
+    const frame = document.createElement('canvas');
+    frame.width = video.videoWidth;
+    frame.height = video.videoHeight;
+    frame.getContext('2d').drawImage(video, 0, 0);
+    stopCamera();
+    photo = frame;
+  }
+  draw();
+  originalExport();
+};
+
+for (const control of [el('beasts'), sizeSlider, el('flip'), stage]) {
+  for (const eventName of ['input', 'change', 'click', 'pointermove']) {
+    control.addEventListener(eventName, startAnimation);
+  }
+}
+
+function suspendCamera() {
+  if (cameraStream || cameraButton.disabled) stopButton.onclick();
+  cancelAnimationFrame(animationFrame);
+  animationFrame = 0;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) suspendCamera();
+  else startAnimation();
+});
+window.addEventListener('pagehide', suspendCamera);
+</script>
+</html>
