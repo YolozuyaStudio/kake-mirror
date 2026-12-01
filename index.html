@@ -4,8 +4,27 @@
 <title>化怪鏡｜附身照</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#191919;color:#f4f0e6;font:16px/1.55 system-ui,sans-serif}main{max-width:540px;margin:auto;padding:20px}h1{margin:0;font:36px serif}p{margin:10px 0}canvas,#result{display:block;width:auto;max-width:100%;height:auto;max-height:60vh;margin:12px auto}canvas{touch-action:none;background:#272725}label,button,select,a{display:inline-block;margin:4px;padding:8px;color:inherit}button,select,a{background:#32322e;border:1px solid #777;border-radius:5px;font:inherit}input{max-width:100%;vertical-align:middle}fieldset{border:0;padding:0}fieldset:disabled{opacity:.5}[hidden]{display:none!important}
+body {
+  min-height: 100vh;
+  background-color: #06252d;
+  background-image: url("./background.webp");
+  background-position: center top;
+  background-size: min(100%, 600px) auto;
+  background-repeat: repeat-y;
+}
+
+h1 img {
+  display: block;
+  width: min(76%, 350px);
+  height: auto;
+  margin: 4px auto 16px;
+}
+
+main > p {
+  text-shadow: 0 1px 4px #001419;
+}
 </style>
-<main><h1>化怪鏡</h1><p>在鏡子前留一點位置，讓異獸一起入鏡。</p>
+<main><h1><img src="./title.webp" alt="化怪鏡"></h1><p>在鏡子前留一點位置，讓異獸一起入鏡。</p>
 <label>選擇穿搭照 <input id="photo" type="file" accept="image/*"></label>
 <p id="status" role="status"></p><canvas id="stage" width="1080" height="1920" hidden></canvas>
 <fieldset id="controls" disabled><label>同行異獸 <select id="beasts"></select></label>
@@ -24,7 +43,12 @@ const W = stage.width, H = stage.height;
 let photo, x, y, mirrored, drag, revision = 0;
 const sprites = [];
 function message(value){el('status').textContent=value}
-function draw(){
+const photoCredit = new Image();
+photoCredit.onload = () => {
+  if (photo && el('output').hidden) draw();
+};
+photoCredit.src = './photo-credit.webp';
+  function draw(){
   if(!photo)return;
   ctx.fillStyle='#242420';ctx.fillRect(0,0,W,H);
   const scale=Math.min(W/photo.width,H/photo.height);
@@ -38,8 +62,17 @@ function draw(){
     ctx.save();ctx.translate(x,y);ctx.scale(mirrored?-1:1,1);
     ctx.drawImage(sprite,-sw/2,-sh/2,sw,sh);ctx.restore();
   }
-  ctx.font='32px serif';ctx.fillStyle='#191919';ctx.fillRect(22,H-78,494,56);
-  ctx.fillStyle='#fff';ctx.fillText('化怪  /  YOLOZUYA × JINEASTERNAU',34,H-39,470);
+ if (photoCredit.complete && photoCredit.naturalWidth > 0) {
+  const creditWidth = 500;
+  const creditHeight =
+    creditWidth * photoCredit.naturalHeight / photoCredit.naturalWidth;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
+  ctx.shadowBlur = 5;
+  ctx.drawImage(photoCredit, 32, H - 32 - creditHeight, creditWidth, creditHeight);
+  ctx.restore();
+}
   el('output').hidden=true;
 }
 function refresh(){
