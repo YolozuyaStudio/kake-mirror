@@ -55,11 +55,11 @@ main {
 </style>
 <main><h1><img src="./title.png" alt="化怪鏡"></h1><p class="photo-guide">
   想對著試穿鏡拍照，請點「開啟鏡頭」。<br>
-  想用手機裡的照片召喚異獸，請點「選擇檔案」。
+  想用手機裡的照片召喚妖怪，請點「選擇檔案」。
 </p>
 <label>選擇穿搭照 <input id="photo" type="file" accept="image/*"></label>
 <p id="status" role="status"></p><canvas id="stage" width="1080" height="1920" hidden></canvas>
-<fieldset id="controls" disabled><label>同行異獸 <select id="beasts"></select></label><p class="beast-note">同行異獸夥伴一次只能選一隻喔！</p>
+<fieldset id="controls" disabled><label>同行妖怪 <select id="beasts"></select></label><p class="beast-note">同行妖怪夥伴一次只能選一隻喔！</p>
 <label>大小 <input id="size" type="range" min="10" max="70" value="32"></label>
 <button id="flip">左右翻轉</button><button id="exportBtn">產生附身照</button></fieldset>
 <section id="output" hidden><p>長按下圖儲存，或點選下載。</p><img id="result" alt="合成完成的附身照"><a id="download" download="化怪附身照.jpg">下載照片</a></section></main>
@@ -109,7 +109,7 @@ photoCredit.src = './photo-credit.png';
 }
 function refresh(){
   el('controls').disabled=!(photo && sprites.length);
-  message(!sprites.length?'正在讀取異獸素材…':photo?'在照片上拖曳，調整異獸位置。':'請選擇一張全身照。');
+  message(!sprites.length?'正在讀取妖怪素材…':photo?'在照片上拖曳，調整妖怪位置。':'請選擇一張全身照。');
   draw();
 }
 async function loadSprites(){
@@ -130,7 +130,7 @@ async function loadSprites(){
     try{await img.decode()}catch{continue}
     sprites.push(img);el('beasts').add(new Option(item.name));refresh();
   }
-  if(!sprites.length)message('缺少異獸素材，請將 hotarou.png 放在網頁同一層後重新整理。');
+  if(!sprites.length)message('缺少妖怪素材，請將 hotarou.png 放在網頁同一層後重新整理。');
 }
 el('photo').onchange=async event=>{
   const file=event.target.files[0];if(!file)return;
@@ -140,7 +140,7 @@ el('photo').onchange=async event=>{
     photo=img;x=W*.73;
     const h=img.height*Math.min(W/img.width,H/img.height);
     y=H/2+h*.30;mirrored=false;el('size').value=32;stage.hidden=false;refresh();
-    if(!sprites.length)message('等待異獸素材，請確認 PNG 已放在網頁同一層。');
+    if(!sprites.length)message('等待妖怪素材，請確認 PNG 已放在網頁同一層。');
   }catch{if(ticket===revision)message('這張照片無法讀取，請改選 JPG 或 PNG。')}
   finally{URL.revokeObjectURL(url)}
 };
