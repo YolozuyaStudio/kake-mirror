@@ -7,7 +7,7 @@
 body {
   min-height: 100vh;
   background-color: #06252d;
-  background-image: url("./background.jpg");
+  background-image: url("./background-tile.webp");
   background-position: center top;
   background-size: min(100%, 600px) auto;
   background-repeat: repeat-y;
@@ -23,11 +23,43 @@ h1 img {
 main > p {
   text-shadow: 0 1px 4px #001419;
 }
+main {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+#stage,
+#result {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: none;
+  margin: 12px auto;
+}
+
+.photo-guide {
+  line-height: 1.7;
+  margin: 12px 0;
+}
+
+.beast-note {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0 4px 12px;
+  color: #f4f0e6;
+}
 </style>
-<main><h1><img src="./title.png" alt="化怪鏡"></h1><p>在鏡子前留一點位置，讓異獸一起入鏡。</p>
+<main><h1><img src="./title.png" alt="化怪鏡"></h1><p class="photo-guide">
+  想對著試穿鏡拍照，請點「開啟鏡頭」。<br>
+  想用手機裡的照片召喚異獸，請點「選擇檔案」。
+</p>
 <label>選擇穿搭照 <input id="photo" type="file" accept="image/*"></label>
 <p id="status" role="status"></p><canvas id="stage" width="1080" height="1920" hidden></canvas>
-<fieldset id="controls" disabled><label>同行異獸 <select id="beasts"></select></label>
+<fieldset id="controls" disabled><label>同行異獸 <select id="beasts"></select></label><p class="beast-note">同行異獸夥伴一次只能選一隻喔！</p>
 <label>大小 <input id="size" type="range" min="10" max="70" value="32"></label>
 <button id="flip">左右翻轉</button><button id="exportBtn">產生附身照</button></fieldset>
 <section id="output" hidden><p>長按下圖儲存，或點選下載。</p><img id="result" alt="合成完成的附身照"><a id="download" download="化怪附身照.jpg">下載照片</a></section></main>
