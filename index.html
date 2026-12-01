@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>化怪鏡｜附身照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#191919;color:#f4f0e6;font:16px/1.55 system-ui,sans-serif}main{max-width:540px;margin:auto;padding:20px}h1{margin:0;font:36px serif}p{margin:10px 0}canvas,#result{display:block;width:auto;max-width:100%;height:auto;max-height:60vh;margin:12px auto}canvas{touch-action:none;background:#272725}label,button,select,a{display:inline-block;margin:4px;padding:8px;color:inherit}button,select,a{background:#32322e;border:1px solid #777;border-radius:5px;font:inherit}input{max-width:100%;vertical-align:middle}fieldset{border:0;padding:0}fieldset:disabled{opacity:.5}[hidden]{display:none!important}
+</style>
+<main><h1>化怪鏡</h1><p>在鏡子前留一點位置，讓異獸一起入鏡。</p>
+<label>選擇穿搭照 <input id="photo" type="file" accept="image/*"></label>
+<p id="status" role="status"></p><canvas id="stage" width="1080" height="1920" hidden></canvas>
+<fieldset id="controls" disabled><label>同行異獸 <select id="beasts"></select></label>
+<label>大小 <input id="size" type="range" min="10" max="70" value="32"></label>
+<button id="flip">左右翻轉</button><button id="exportBtn">產生附身照</button></fieldset>
+<section id="output" hidden><p>長按下圖儲存，或點選下載。</p><img id="result" alt="合成完成的附身照"><a id="download" download="化怪附身照.jpg">下載照片</a></section></main>
+<script>
+const catalog = [
+  {name:'犼太郎 01', file:'hotarou.png', numbered:true},
+  {name:'嵐猊', file:'lanni.png'},
+  {name:'狩之助', file:'karinosuke.png'}
+];
+const el = id => document.getElementById(id);
+const stage = el('stage'), ctx = stage.getContext('2d');
+const W = stage.width, H = stage.height;
+let photo, x, y, mirrored, drag, revision = 0;
+const sprites = [];
+function message(value){el('status').textContent=value}
+function draw(){
+  if(!photo)return;
+  ctx.fillStyle='#242420';ctx.fillRect(0,0,W,H);
+  const scale=Math.min(W/photo.width,H/photo.height);
+  const w=photo.width*scale,h=photo.height*scale;
+  ctx.drawImage(photo,(W-w)/2,(H-h)/2,w,h);
+  const sprite=sprites[el('beasts').selectedIndex];
+  if(sprite){
+    const s=W*Number(el('size').value)/100/Math.max(sprite.width,sprite.height);
+    const sw=sprite.width*s,sh=sprite.height*s;
+    x=Math.max(sw/2,Math.min(W-sw/2,x));y=Math.max(sh/2,Math.min(H-sh/2,y));
+    ctx.save();ctx.translate(x,y);ctx.scale(mirrored?-1:1,1);
+    ctx.drawImage(sprite,-sw/2,-sh/2,sw,sh);ctx.restore();
+  }
+  ctx.font='32px serif';ctx.fillStyle='#191919';ctx.fillRect(22,H-78,494,56);
+  ctx.fillStyle='#fff';ctx.fillText('化怪  /  YOLOZUYA × JINEASTERNAU',34,H-39,470);
+  el('output').hidden=true;
+}
+function refresh(){
+  el('controls').disabled=!(photo && sprites.length);
+  message(!sprites.length?'正在讀取異獸素材…':photo?'在照片上拖曳，調整異獸位置。':'請選擇一張全身照。');
+  draw();
+}
+async function loadSprites(){
+  for(const item of catalog){
+    if(item.numbered){
+      for(let number=1; ;number++){
+        const label=String(number).padStart(2,'0');
+        const img=new Image();
+        img.src=number===1 ? item.file : 'hotarou-'+label+'.png';
+        try{await img.decode()}catch{break}
+        sprites.push(img);
+        el('beasts').add(new Option('犼太郎 '+label));
+        refresh();
+      }
+      continue;
+    }
+    const img=new Image();img.src=item.file;
+    try{await img.decode()}catch{continue}
+    sprites.push(img);el('beasts').add(new Option(item.name));refresh();
+  }
+  if(!sprites.length)message('缺少異獸素材，請將 hotarou.png 放在網頁同一層後重新整理。');
+}
+el('photo').onchange=async event=>{
+  const file=event.target.files[0];if(!file)return;
+  const ticket=++revision,url=URL.createObjectURL(file),img=new Image();img.src=url;
+  try{
+    await img.decode();if(ticket!==revision)return;
+    photo=img;x=W*.73;
+    const h=img.height*Math.min(W/img.width,H/img.height);
+    y=H/2+h*.30;mirrored=false;el('size').value=32;stage.hidden=false;refresh();
+    if(!sprites.length)message('等待異獸素材，請確認 PNG 已放在網頁同一層。');
+  }catch{if(ticket===revision)message('這張照片無法讀取，請改選 JPG 或 PNG。')}
+  finally{URL.revokeObjectURL(url)}
+};
+function point(e){const r=stage.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
+stage.onpointerdown=e=>{
+  if(drag||!sprites.length)return;
+  const [px,py]=point(e);drag={id:e.pointerId,dx:px-x,dy:py-y};
+  stage.setPointerCapture(e.pointerId);
+};
+stage.onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return;
+  const [px,py]=point(e);x=px-drag.dx;y=py-drag.dy;draw();
+};
+stage.onlostpointercapture=()=>{drag=null};
+el('size').oninput=draw;el('beasts').onchange=draw;
+el('flip').onclick=()=>{mirrored=!mirrored;draw()};
+el('exportBtn').onclick=()=>{
+  try{
+    const url=stage.toDataURL('image/jpeg',.92);
+    el('result').src=url;el('download').href=url;el('output').hidden=false;
+    el('output').scrollIntoView({behavior:'smooth'});
+  }catch{message('請透過網站網址開啟網頁，再產生照片。')}
+};
+loadSprites();
+</script></html>
