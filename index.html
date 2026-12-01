@@ -7,7 +7,7 @@
 body {
   min-height: 100vh;
   background-color: #06252d;
-  background-image: url("./background.webp");
+  background-image: url("./background.jpg");
   background-position: center top;
   background-size: min(100%, 600px) auto;
   background-repeat: repeat-y;
@@ -24,7 +24,7 @@ main > p {
   text-shadow: 0 1px 4px #001419;
 }
 </style>
-<main><h1><img src="./title.webp" alt="化怪鏡"></h1><p>在鏡子前留一點位置，讓異獸一起入鏡。</p>
+<main><h1><img src="./title.png" alt="化怪鏡"></h1><p>在鏡子前留一點位置，讓異獸一起入鏡。</p>
 <label>選擇穿搭照 <input id="photo" type="file" accept="image/*"></label>
 <p id="status" role="status"></p><canvas id="stage" width="1080" height="1920" hidden></canvas>
 <fieldset id="controls" disabled><label>同行異獸 <select id="beasts"></select></label>
@@ -47,7 +47,7 @@ const photoCredit = new Image();
 photoCredit.onload = () => {
   if (photo && el('output').hidden) draw();
 };
-photoCredit.src = './photo-credit.webp';
+photoCredit.src = './photo-credit.png';
   function draw(){
   if(!photo)return;
   ctx.fillStyle='#242420';ctx.fillRect(0,0,W,H);
